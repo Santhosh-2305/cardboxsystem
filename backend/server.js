@@ -1,59 +1,99 @@
 const express = require('express');
-
 const cors = require('cors');
 const http = require('http');
 const { Server } = require('socket.io');
-
-// Load env vars
 const dotenv = require('dotenv');
+
+// Load environment variables
 dotenv.config();
 
+// Database connection
 const connectDB = require('./config/init');
 
-// Connect to database
-connectDB();
+// Connect to MongoDB
+connectDB()
+  .then(() => console.log('MongoDB Connected'))
+  .catch((err) => {
+    console.error('MongoDB Connection Error:', err);
+    process.exit(1);
+  });
 
 const app = express();
 
-// Body parser
+// Middleware
 app.use(express.json());
 
-// Enable CORS
-app.use(cors({
-  origin: [
-    'http://localhost:3000',
-    'https://santhosh2004cardbox.vercel.app'
-  ],
-  credentials: true
-}));
+// CORS Configuration
+const allowedOrigins = [
+  'http://localhost:3000',
+  'https://santhosh2004cardbox.vercel.app'
+];
 
-// Create HTTP server
+app.use(
+  cors({
+    origin: allowedOrigins,
+    credentials: true
+  })
+);
+
+// Create HTTP Server
 const server = http.createServer(app);
 
-// Initialize Socket.io
+// Initialize Socket.IO
 const io = new Server(server, {
   cors: {
-    origin: '*',
-    methods: ['GET', 'POST', 'PUT', 'DELETE']
+    origin: allowedOrigins,
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    credentials: true
   }
 });
 
-// Socket.io connection
+// Socket.IO Connection
 io.on('connection', (socket) => {
-  console.log('New client connected', socket.id);
+  console.log(`Client Connected: ${socket.id}`);
+
   socket.on('disconnect', () => {
-    console.log('Client disconnected', socket.id);
+    console.log(`Client Disconnected: ${socket.id}`);
   });
 });
 
-// Make io accessible to our router
+// Make io available in routes
 app.set('io', io);
 
-// Mount routers
-app.use('/api/auth', require('./routes/auth.routes'));
-// app.use('/api/clients', require('./routes/clients.routes'));
-// app.use('/api/orders', require('./routes/orders.routes'));
+// Health Check Route
+app.get('/', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'Cardbox Backend Running Successfully'
+  });
+});
 
+// API Routes
+app.use('/api/auth', require('./routes/auth.routes'));
+app.use('/api/clients', require('./routes/clients'));
+app.use('/api/orders', require('./routes/orders'));
+
+// 404 Handler
+app.use('*', (req, res) => {
+  res.status(404).json({
+    success: false,
+    message: 'Route Not Found'
+  });
+});
+
+// Global Error Handler
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+
+  res.status(err.status || 500).json({
+    success: false,
+    message: err.message || 'Internal Server Error'
+  });
+});
+
+// Start Server
 const PORT = process.env.PORT || 5000;
 
-server.listen(PORT, console.log(`Server running on port ${PORT}`));
+server.listen(PORT, () => {
+  console.log(`🚀 Server running on port ${PORT}`);
+});
