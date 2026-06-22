@@ -19,7 +19,13 @@ const app = express();
 app.use(express.json());
 
 // Enable CORS
-app.use(cors());
+app.use(cors({
+  origin: [
+    'http://localhost:3000',
+    'https://santhosh2004cardbox.vercel.app'
+  ],
+  credentials: true
+}));
 
 // Create HTTP server
 const server = http.createServer(app);
