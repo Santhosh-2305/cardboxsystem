@@ -1,216 +1,85 @@
-/**
- * API Service Layer
- * Provides reusable methods for making API requests with proper error handling
- */
+import axios from '../config/axios.config';
+import { handleApiError } from '../config/api.config';
 
-import { getAuthHeaders, handleApiError } from './api.config';
-
-/**
- * Generic GET request handler
- */
-export const apiGet = async (url, options = {}) => {
+// ─── Generic CRUD helper ──────────────────────────────────────────────────────
+const request = async (method, url, data = null, params = null) => {
   try {
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: getAuthHeaders(),
-      ...options,
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    return await response.json();
+    const config = { params };
+    const response = data
+      ? await axios[method](url, data, config)
+      : await axios[method](url, config);
+    return response.data;
   } catch (error) {
-    const errorMessage = handleApiError(error);
-    throw new Error(errorMessage);
+    throw new Error(handleApiError(error));
   }
 };
 
-/**
- * Generic POST request handler
- */
-export const apiPost = async (url, data = {}, options = {}) => {
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(data),
-      ...options,
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    return await response.json();
-  } catch (error) {
-    const errorMessage = handleApiError(error);
-    throw new Error(errorMessage);
-  }
-};
-
-/**
- * Generic PUT request handler
- */
-export const apiPut = async (url, data = {}, options = {}) => {
-  try {
-    const response = await fetch(url, {
-      method: 'PUT',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(data),
-      ...options,
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    return await response.json();
-  } catch (error) {
-    const errorMessage = handleApiError(error);
-    throw new Error(errorMessage);
-  }
-};
-
-/**
- * Generic PATCH request handler
- */
-export const apiPatch = async (url, data = {}, options = {}) => {
-  try {
-    const response = await fetch(url, {
-      method: 'PATCH',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(data),
-      ...options,
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    return await response.json();
-  } catch (error) {
-    const errorMessage = handleApiError(error);
-    throw new Error(errorMessage);
-  }
-};
-
-/**
- * Generic DELETE request handler
- */
-export const apiDelete = async (url, options = {}) => {
-  try {
-    const response = await fetch(url, {
-      method: 'DELETE',
-      headers: getAuthHeaders(),
-      ...options,
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    return await response.json();
-  } catch (error) {
-    const errorMessage = handleApiError(error);
-    throw new Error(errorMessage);
-  }
-};
-
-/**
- * Authentication service methods
- */
+// ─── Auth ─────────────────────────────────────────────────────────────────────
 export const authService = {
-  login: (email, password) => 
-    apiPost('/api/auth/login', { email, password }),
-  
-  logout: () => 
-    apiPost('/api/auth/logout'),
-  
-  register: (userData) => 
-    apiPost('/api/auth/register', userData),
-  
-  refreshToken: () => 
-    apiPost('/api/auth/refresh'),
+  login: (email, password) => request('post', '/api/auth/login', { email, password }),
+  getMe: () => request('get', '/api/auth/me'),
 };
 
-/**
- * Clients service methods
- */
-export const clientsService = {
-  getAll: () => 
-    apiGet('/api/clients'),
-  
-  getOne: (id) => 
-    apiGet(`/api/clients/${id}`),
-  
-  create: (data) => 
-    apiPost('/api/clients', data),
-  
-  update: (id, data) => 
-    apiPut(`/api/clients/${id}`, data),
-  
-  delete: (id) => 
-    apiDelete(`/api/clients/${id}`),
+// ─── Clients ──────────────────────────────────────────────────────────────────
+export const clientService = {
+  getAll: (params) => request('get', '/api/clients', null, params),
+  getOne: (id) => request('get', `/api/clients/${id}`),
+  getOrders: (id) => request('get', `/api/clients/${id}/orders`),
+  create: (data) => request('post', '/api/clients', data),
+  update: (id, data) => request('put', `/api/clients/${id}`, data),
+  delete: (id) => request('delete', `/api/clients/${id}`),
+  getStats: () => request('get', '/api/clients/stats'),
 };
 
-/**
- * Orders service methods
- */
-export const ordersService = {
-  getAll: () => 
-    apiGet('/api/orders'),
-  
-  getOne: (id) => 
-    apiGet(`/api/orders/${id}`),
-  
-  create: (data) => 
-    apiPost('/api/orders', data),
-  
-  update: (id, data) => 
-    apiPut(`/api/orders/${id}`, data),
-  
-  delete: (id) => 
-    apiDelete(`/api/orders/${id}`),
+// ─── Orders ───────────────────────────────────────────────────────────────────
+export const orderService = {
+  getAll: (params) => request('get', '/api/orders', null, params),
+  getOne: (id) => request('get', `/api/orders/${id}`),
+  create: (data) => request('post', '/api/orders', data),
+  update: (id, data) => request('put', `/api/orders/${id}`, data),
+  updateStatus: (id, orderStatus) => request('patch', `/api/orders/${id}/status`, { orderStatus }),
+  delete: (id) => request('delete', `/api/orders/${id}`),
+  getStats: () => request('get', '/api/orders/stats'),
+  getDashboard: () => request('get', '/api/orders/dashboard'),
 };
 
-/**
- * Suppliers service methods
- */
-export const suppliersService = {
-  getAll: () => 
-    apiGet('/api/suppliers'),
-  
-  getOne: (id) => 
-    apiGet(`/api/suppliers/${id}`),
-  
-  create: (data) => 
-    apiPost('/api/suppliers', data),
-  
-  update: (id, data) => 
-    apiPut(`/api/suppliers/${id}`, data),
-  
-  delete: (id) => 
-    apiDelete(`/api/suppliers/${id}`),
+// ─── Suppliers ────────────────────────────────────────────────────────────────
+export const supplierService = {
+  getAll: (params) => request('get', '/api/suppliers', null, params),
+  getOne: (id) => request('get', `/api/suppliers/${id}`),
+  create: (data) => request('post', '/api/suppliers', data),
+  update: (id, data) => request('put', `/api/suppliers/${id}`, data),
+  delete: (id) => request('delete', `/api/suppliers/${id}`),
+  getStats: () => request('get', '/api/suppliers/stats'),
 };
 
-/**
- * Users service methods
- */
-export const usersService = {
-  getAll: () => 
-    apiGet('/api/users'),
-  
-  getOne: (id) => 
-    apiGet(`/api/users/${id}`),
-  
-  create: (data) => 
-    apiPost('/api/users', data),
-  
-  update: (id, data) => 
-    apiPut(`/api/users/${id}`, data),
-  
-  delete: (id) => 
-    apiDelete(`/api/users/${id}`),
+// ─── Vehicles ─────────────────────────────────────────────────────────────────
+export const vehicleService = {
+  getAll: (params) => request('get', '/api/vehicles', null, params),
+  getOne: (id) => request('get', `/api/vehicles/${id}`),
+  create: (data) => request('post', '/api/vehicles', data),
+  update: (id, data) => request('put', `/api/vehicles/${id}`, data),
+  updateStatus: (id, data) => request('patch', `/api/vehicles/${id}/status`, data),
+  delete: (id) => request('delete', `/api/vehicles/${id}`),
+  getStats: () => request('get', '/api/vehicles/stats'),
+};
+
+// ─── Users ────────────────────────────────────────────────────────────────────
+export const userService = {
+  getAll: (params) => request('get', '/api/users', null, params),
+  getOne: (id) => request('get', `/api/users/${id}`),
+  create: (data) => request('post', '/api/users', data),
+  update: (id, data) => request('put', `/api/users/${id}`, data),
+  toggleStatus: (id) => request('patch', `/api/users/${id}/status`),
+  resetPassword: (id, newPassword) => request('patch', `/api/users/${id}/reset-password`, { newPassword }),
+  delete: (id) => request('delete', `/api/users/${id}`),
+  getStats: () => request('get', '/api/users/stats'),
+};
+
+// ─── Notifications ────────────────────────────────────────────────────────────
+export const notificationService = {
+  getAll: (params) => request('get', '/api/notifications', null, params),
+  markRead: (id) => request('patch', `/api/notifications/${id}/read`),
+  markAllRead: () => request('patch', '/api/notifications/read-all'),
+  delete: (id) => request('delete', `/api/notifications/${id}`),
 };

@@ -7,29 +7,35 @@ export default defineConfig({
   define: {
     'process.env': {}
   },
+  optimizeDeps: {
+    include: ['recharts', 'react-hot-toast', 'react-icons'],
+    exclude: ['@reduxjs/toolkit', 'redux-thunk']
+  },
+  build: {
+    outDir: 'dist',
+    sourcemap: false,
+    rollupOptions: {
+      external: [],
+      onwarn(warning, warn) {
+        // Suppress certain rollup warnings
+        if (warning.code === 'MODULE_LEVEL_DIRECTIVE') return;
+        warn(warning);
+      }
+    }
+  },
   server: {
-    port: 3000,
+    port: 5173,
     strictPort: false,
     proxy: {
       '/api': {
-        target: process.env.VITE_API_URL || 'http://localhost:5000',
+        target: 'http://localhost:5000',
         changeOrigin: true,
         secure: false,
       }
     }
   },
   preview: {
-    port: 3000,
+    port: 5173,
     strictPort: false,
-  },
-  build: {
-    outDir: 'dist',
-    sourcemap: false,
-    minify: 'terser',
-    terserOptions: {
-      compress: {
-        drop_console: true,
-      },
-    },
   },
 })

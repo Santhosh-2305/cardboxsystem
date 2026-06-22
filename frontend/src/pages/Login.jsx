@@ -1,7 +1,7 @@
 import React, { useState, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
-import { API_CONFIG, handleApiError } from '../config/api.config';
+import { authService } from '../services/api.service';
 import './Login.css';
 
 const Login = () => {
@@ -9,6 +9,7 @@ const Login = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const { login } = useContext(AuthContext);
   const navigate = useNavigate();
 
@@ -16,30 +17,16 @@ const Login = () => {
     e.preventDefault();
     setError('');
     setIsLoading(true);
-
     try {
-      const response = await fetch(API_CONFIG.ENDPOINTS.AUTH.LOGIN, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || `HTTP error! status: ${response.status}`);
-      }
-
-      if (data.success) {
-        login(data.data.user, data.data.token);
+      const res = await authService.login(email, password);
+      if (res.success) {
+        login(res.data.user, res.data.token);
         navigate('/');
       } else {
-        setError(data.message || 'Login failed. Please try again.');
+        setError(res.message || 'Login failed');
       }
     } catch (err) {
-      const errorMessage = handleApiError(err);
-      setError(errorMessage);
-      console.error('Login error:', err);
+      setError(err.message || 'Login failed. Please check your credentials.');
     } finally {
       setIsLoading(false);
     }
@@ -47,45 +34,86 @@ const Login = () => {
 
   return (
     <div className="login-container">
-      <div className="login-glass-panel">
-        <div className="login-header">
-          <div className="login-logo">CB</div>
-          <h2>CardBox Access</h2>
-          <p>Enter your credentials to manage the system</p>
+      <div className="login-bg">
+        <div className="login-bg-circle circle-1"></div>
+        <div className="login-bg-circle circle-2"></div>
+        <div className="login-bg-circle circle-3"></div>
+      </div>
+
+      <div className="login-panel">
+        <div className="login-brand">
+          <div className="login-logo">
+            <span>CB</span>
+          </div>
+          <div className="login-brand-text">
+            <h1>CardBox ERP</h1>
+            <p>Enterprise Management System</p>
+          </div>
         </div>
-        
-        {error && <div className="login-error">{error}</div>}
-        
+
+        <div className="login-divider"></div>
+
+        <h2 className="login-heading">Welcome Back</h2>
+        <p className="login-subheading">Sign in to your account to continue</p>
+
+        {error && (
+          <div className="login-error">
+            <span>⚠️</span> {error}
+          </div>
+        )}
+
         <form onSubmit={handleLogin} className="login-form">
-          <div className="form-group">
+          <div className="login-field">
             <label>Email or Username</label>
-            <input 
-              type="text" 
-              value={email} 
+            <input
+              type="text"
+              value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="sa@cardbox.com"
-              required 
-            />
-          </div>
-          <div className="form-group">
-            <label>Password</label>
-            <input 
-              type="password" 
-              value={password} 
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              required 
+              placeholder="admin@cardbox.com"
+              required
               disabled={isLoading}
+              autoComplete="username"
             />
           </div>
-          <button 
-            type="submit" 
-            className="login-btn"
-            disabled={isLoading}
-          >
-            {isLoading ? 'Logging in...' : 'Secure Login'}
+
+          <div className="login-field">
+            <label>Password</label>
+            <div className="password-wrapper">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                required
+                disabled={isLoading}
+                autoComplete="current-password"
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? '🙈' : '👁️'}
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" className="login-btn" disabled={isLoading}>
+            {isLoading ? (
+              <span className="login-loading">
+                <span className="login-spinner"></span>
+                Signing in...
+              </span>
+            ) : (
+              'Sign In'
+            )}
           </button>
         </form>
+
+        <div className="login-footer">
+          <p>CardBox Management System v1.0</p>
+          <p>Contact your administrator for access</p>
+        </div>
       </div>
     </div>
   );
